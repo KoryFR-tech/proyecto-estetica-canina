@@ -1,0 +1,227 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+    <h1>Control de Inventario y Proveedores</h1>
+    <p>Administración del catálogo de artículos de tienda, existencias en almacén y provedores.</p>
+</section>
+
+<% if (mensaje) { %>
+    <div class="alert alert-succes" role="status"><%= mensaje %></div>
+<% } %>
+
+<% if (error) { %>
+    <div class="alert alert-error" role="alert"><%= error %></div>
+<% } %>
+
+<!--Formulario principal: alta de producto-->
+<section class="card table-setion" aria-label="Registrar nuevo producto">
+    <h2>Registrar Nuevo Producto</h2>
+    <% if (categorias.length === 0 || proveedores.length === 0) {%>
+        <p class="text-center" style="margin-top: 0.5rem;">
+            Para habilitar el alta de productos, registra primero al menos una <strong>Categoría</strong> y un <strong>Proveedor</strong> en los formularios de abajo.
+        </p>
+    <% } %>
+
+    <form action="/inventario/productos/nuevo" method="POST" class="form-stack">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="prod_nombre">Nombre del producto *</label>
+                <input type="text" name="nombre" minlength="2" maxlength="100" placeholder="Ej. Shampoo Antipulgas 500ml" required>
+            </div>
+            <div class="form-group">
+                <label for="prod_desc">Descripción *</label>
+                <input type="text" id="prod_desc" name="descripcion" minlength="10" maxlength="255" placeholder="Fórmula suave con avena para perros" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_categoria">Categoría *</label>
+                <select id="id_categoria" name="id_categoria" required>
+                    <option value="">-- Selecciona categoría --</option>
+                    <% categorias.forEach(cat => { %>
+                        <option value="<%= cat.id_categoria %>"><%= cat.nombre_categoria %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="id_proveedor">Proveedor *</label>
+                <select id="id_proveedor" name="id_proveedor" required>
+                    <option value="">-- Selecciona proveedor --</option>
+                    <% proveedores.forEach(prov => { %>
+                        <option value="<%= prov.id_proveedor %>"><%= prov.nombre_empresa %></option>
+                    <% }) %>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="prod_precio">Precio de Venta ($) *</label>
+                <input type="number" id="prod_precio" name="precio" step="0.01" min="50.00" placeholder="185.00" required>
+            </div>
+            <div class="form-group">
+                <label for="prod_existencias">Existencias Iniciales *</label>
+                <input type="number" id="prod_existencias" name="existencias" min="0" step="1" placeholder="15" required>
+            </div>
+        </div>
+
+        <button type="sumbit" class="btn" <%= (categorias.length === 0 || proveedores.length === 0) ? 'disabled' : ''%>>
+            Guardar Producto
+        </button>
+    </form>
+</section>
+
+<!-- Tabla de Inventario Actual -->
+ <section class="card table-section" aria-label="Listado de productos en inventario">
+    <h2>Catálogo de Productos (<%= productos.length %>)</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Proveedor</th>
+                    <th>Precio</th>
+                    <th>Existencias</th>
+                    <th>Reponer Stock</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (productos.length === 0) { %>
+                    <tr><td colspan="7" class="text-center">No hay productos registrados en el inventario.</td></tr>
+                <% } %>
+                <% productos.forEach(p => { %>
+                    <tr>
+                        <td>
+                            <strong><%= p.nombre %></strong><br>
+                            <small><%= p.descripcion %></small>
+                        </td>
+                        <td><%= p.categoria %></td>
+                        <td><%= p.proveedor %></td>
+                        <td><strong>$<%= Number(p.precio).toFixed(2) %></strong></td>
+                        <td>
+                            <% if (p.existencias <= 5) { %>
+                                <span class="badge"><%= p.existencias %> uds (Stock bajo)</span>
+                            <% }  else { %>
+                                <strong><%= p.existencias %></strong> uds
+                            <% }%>
+                        </td>
+                        <td>
+                            <form action="/inventario/productos/stock/<%= p.id_producto%>" method="POST" style="display: felx; gap: 0.4rem; align-items: center;">
+                                <input type="number" name="cantidad" min="1" max="500" placeholder="+ Cant." aria-label="Cantidad a agregar" style="width: 80px; padding: 0.35rem; border: 1px solid var(--border); border-radius: 5px;" required>
+                                <button type="submit" class="btn" style="padding: 0.35 rem 0.65rem; font-size: 0.8 rem; margin-top: 0;">Sumar</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form action="/inventario/productos/eliminar/<%= p.id_producto %>" method="POST" onsubmit="return confirm('Eliminar este producto del catálogo?');">
+                                <button type="submit" class="btn-danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+ </section>
+
+ <!-- Alta de Categorías y Proveedores-->
+<section class="grid-2" aria-label="Alta de categorías y proveedores">
+    <article class="card">
+        <h2>Nueva Categoría</h2>
+        <form action="/inventario/categorias/nueva" method="POST" class="form-stack">
+            <div class="form-group">
+                <label for="nombre_categoria">Nombre de la Categoría *</label>
+                <input type="text" id="nombre_categoria" name="nombre_categoria" minlength="10" maxlength="80" placeholder="Ej. Higiene y Cuidado, Alimento, Accesorios" required>
+            </div>
+            <button type="submit" class="btn">Agregar Categoría</button>
+        </form>
+
+        <% if (categorias.length > 0) { %>
+            <div style="margin-top: 1.25rem;">
+                <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem;">Categorías activas (<%= categorias.length %>):</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    <% categorias.forEach(c => { %>
+                        <span class="badge" style="background-color: #e0f2fe; color: #0369a1;"><%= c.nombre_categoria %></span>
+                    <% }) %>
+                </div>
+            </div>
+        <% } %>
+    </article>
+
+    <article class="card">
+        <h2>Registrar Proveedor</h2>
+        <form action="/inventario/proveedores/nuevo" method="POST" class="form-stack">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="prov_empresa">Empresa *</label>
+                    <input type="text" id="prov_empresa" name="nombre_empresa" minlength="10" maxlength="120" placeholder="Distribuidora PetCare" required>
+                </div>
+                <div class="form-group">
+                    <label for="prov_contacto">Nombre de Contacto *</label>
+                    <input type="text" id="prov_contacto" name="nombre_contacto" minlength="10" maxlength="100" placeholder="Carlos Méndez" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="prov_tel">Teléfono (10 dígitos) *</label>
+                    <input type="tel" id="prov_tel" name="telefono" minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="6641234567" required>
+                </div>
+                <div class="form-group">
+                    <label for="prov_correo">Correo Eléctronico *</label>
+                    <input type="email" id="prov_correo" name="correo_electronico" maxlength="120" placeholder="ventas@petcare.com" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="prov_dir">Dirección *</label>
+                <input type="text" id="prov_dir" name="direccion" minlength="10" maxlength="200" placeholder="Blvd. Agua Caliente 450, Tijuana" required>
+            </div>
+
+            <button type="submit" class="btn">Guardar Proveedor</button>
+        </form>
+    </article>
+</section>
+
+<!--Tabla de Proveedores-->
+<section class="card table-section" aria-label="Directorio de proveedores">
+    <h2>Directorio de Proveedores (<%= proveedores.length %>)</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Empresa</th>
+                    <th>Contacto</th>
+                    <th>Teléfono</th>
+                    <th>Correo</th>
+                    <th>Dirección</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (proveedores.length === 0) { %>
+                    <tr><td colspan="6" class="text-center">No hay proveedores registrados.</td></tr>
+                <% } %>
+                <% proveedores.forEach(pr => { %>
+                    <tr>
+                        <td><strong><%= pr.nombre_empresa %></strong></td>
+                        <td><%= pr.nombre_contacto %></td>
+                        <td><%= pr.telefono %></td>
+                        <td><%= pr.correo_electronico %></td>
+                        <td><%= pr.direccion %></td>
+                        <td>
+                           <form action="/inventario/proveedores/eliminar/<%= pr.id_proveedor %>" method="POST" onsubmit="return confirm('Eliminar este proveedor?');">
+                            <button type="submit" class="btn-danger">Eliminar</button>
+                           </form> 
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

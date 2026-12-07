@@ -1,0 +1,196 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+    <h1>Gestión de Clientes y Expedientes de Mascotas</h1>
+    <p>Registro de propietarios y control de peso, talla y alertas de manejo.</p>
+</section>
+
+<% if (mensaje) { %>
+    <div class="alert alert-succes" role="status"><%= mensaje%></div>
+<% } %>
+<% if (error) { %>
+    <div class="alert alert-error" role="alert"><%= error%></div>
+<% } %>
+
+<section class="grid-2" aria-label="Formularios de registro">
+    <!--Formulario de cliente-->
+    <article class="card">
+        <h2>Nuevo Cliente</h2>
+        <form action="/clientes/nuevo" method="POST" class="form-stack" data-validate="cliente">
+            <div class="form-group">
+                <label for="nombre">Nombre(s) *</label>
+                <input type="text" id="nombre" name="nombre" minlength="2" maxlength="60" 
+                pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2, 60}"
+                title="Solo letras y espacios (mínimo 2 caracteres)" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="apellidoP">Apellido Paterno *</label>
+                    <input type="text" id="apellidoP" name="apellidoP" 
+                    minlength="2" maxlength="60"
+                    pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2, 60}"
+                    title="Solo letras y espacios (mínimo 2 caracteres)" required>
+                </div>
+                <div class="form-group">
+                    <label for="apellidoM">Apellido Materno *</label>
+                    <input type="text" id="apellidoM" name="apellidoM" 
+                    minlength="2" maxlength="60" 
+                    pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2, 60}"
+                    title="Solo letras y espacios (mínimo 2 caracteres)" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="telefono">Teléfono (10 dígitos) *</label>
+                    <input type="tel" id="telefono" name="telefono" 
+                    minlength="10" maxlength="10" pattern="[0-9]{10}" 
+                    placeholder="6641234567" 
+                    title="Ingresa exactamente 10 digitos numéricos sin espacios ni guiones" required>
+                </div>
+                <div class="form-group">
+                    <label for="correo_electronico">Correo Electronico *</label>
+                    <input type="email" id="correo_electronico" name="correo_electronico" maxlength="120" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="direccion">Direccion *</label>
+                <input type="text" id="direccion" name="direccion" minlength="5" maxlength="200" required>
+            </div>
+            <button type="submit" class="btn">Guardar Cliente</button>
+        </form>
+    </article>
+    <!-- formulario de mascota-->
+    <article class="card">
+        <h2>Nueva Mascota</h2>
+        <form action="/clientes/mascotas/nueva" method="POST" class="form-stack" data-validate="mascota">
+            <div class="form-group">
+                <label for="id_cliente">Propietario *</label>
+                <select name="id_cliente" id="id_cliente" required>
+                    <option value="">-- Selecciona un cliente --</option>
+                    <% clientes.forEach(c => { %>
+                        <option value="<%= c.id_cliente %>">
+                    <%= c.nombre %> <%= c.apellidoP %> <%= c.apellidoM %> (<%= c.telefono %>)
+                        </option>
+                    <% }) %>    
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="nombre_mascota">Nombre de la Mascota *</label>
+                    <input type="text" id="nombre_mascota" name="nombre" 
+                    minlength="2" maxlength="60" 
+                    pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2, 60}"
+                    title="Solo letras y espacios (mínimo 2 caracteres)" required>
+                </div>
+                <div class="form-group">
+                    <label for="id_raza">especie / Raza *</label>
+                    <select name="id_raza" id="id_raza" required>
+                        <option value="">-- Selecciona raza --</option>
+                        <% razas.forEach(r => { %>
+                            <option value="<%= r.id_raza %>"><%= r.nombre_especie %> - <%= r.nombre_raza %></option>
+                        <% })%>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="peso">Peso (kg) *</label>
+                    <input type="number" id="peso" name="peso" step="0.01" 
+                    min="0.10" max="150.00" placeholder="12.50" required>
+                </div>
+                <div class="form-group">
+                    <label for="talla">Talla *</label>
+                    <select name="talla" id="talla" required>
+                        <option value="Chico">Chico</option>
+                        <option value="Mediano">Mediano</option>
+                        <option value="Grande">Grande</option>
+                        <option value="Gigante">Gigante</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="observaciones_especiales">Observaciones Especiales (Alergias / Condcuta)</label>
+                <input type="text" id="observaciones_especiales" name="observaciones_especiales" maxlength="255" placeholder="Ej. Nervioso con secadora, alergia a shampoo">
+            </div>
+            <button type="submit" class="btn" <%= clientes.length === 0 ? 'disabled' : ' '%>>
+                Registrar Mascota
+            </button>
+        </form>
+    </article>
+</section>
+
+<!--Tabla de Mascotas-->
+<section class="card table-section" aria-label="Listado de mascotas">
+    <h2>Expendientes de Mascotas (<%= mascotas.length %>)</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mascota</th>
+                    <th>Especie y Raza</th>
+                    <th>Talla / Peso</th>
+                    <th>Observaciones</th>
+                    <th>Propietario</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (mascotas.length === 0) {%>
+                    <tr><td colspan="6" class="text-center">Aún no hay mascotas registradas.</td></tr>
+                <% } %>
+                <% mascotas.forEach(m => { %>
+                    <tr>
+                        <td><strong><%= m.nombre %></strong></td>
+                        <td><%= m.nombre_especie %> - <%= m.nombre_raza %></td>
+                        <td><%= m.talla %> (<%= m.peso %> kg)</td>
+                        <td><span class="badge"><%= m.observaciones_especiales %></span></td>
+                        <td><%= m.propietario %></td>
+                        <td>
+                            <form action="/clientes/mascotas/eliminar/<%= m.id_mascota %>" method="POST" onsubmit="return confirm('Eliminar expediente de <%= m.nombre %>?');">
+                                <button type="submit" class="btn-danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Tablas de clientes-->
+ <section class="card table-section" aria-label="Listado de clientes">
+    <h2>Padrón de Clientes (<%= clientes.length %>)</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre Completo</th>
+                    <th>Teléfono</th>
+                    <th>Correo Electrónico</th>
+                    <th>Dirección</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (clientes.length === 0) {%>
+                    <tr><td colspan="5" class="text-center">Aún no hay clientes registrados.</td></tr>
+                <% } %>
+                <% clientes.forEach(c => {%>
+                    <tr>
+                        <td><strong><%= c.nombre %> <%= c.apellidoP %> <%= c.apellidoM %></strong></td>
+                        <td><%= c.telefono %></td>
+                        <td><%= c.correo_electronico %></td>
+                        <td><%= c.direccion %></td>
+                        <td>
+                            <form action="/clientes/eliminar/<%= c.id_cliente %>" method="POST" onsubmit="return confirm('Eliminar al cliente <%= c.nombre %>?');">
+                                <button type="submit" class="btn-danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+ </section>
+
+ <%- include('../partials/footer') %>

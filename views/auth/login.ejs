@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= titulo %> | Estética Canina</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main style="display: flex; align-items: center; justify-content: center; min-height: 85vh;">
+    <section class="card" style="width: 100%; max-width: 420px; padding: 2rem;">
+      <h1 style="font-size: 1.5rem; color: var(--primary); margin-bottom: 0.25rem; text-align: center;">
+        🐾 Gestión Estética Canina
+      </h1>
+      <p style="text-align: center; color: var(--muted); margin-bottom: 1.5rem; font-size: 0.92rem;">
+        Acceso al panel administrativo
+      </p>
+
+      <% if (mensaje) { %>
+        <div class="alert alert-success" role="status"><%= mensaje %></div>
+      <% } %>
+
+      <% if (error) { %>
+        <div class="alert alert-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <form action="/login" method="POST" class="form-stack">
+        <div class="form-group">
+          <label for="correo">Correo Electrónico *</label>
+          <input type="email" id="correo" name="correo" placeholder="usuario@estetica.com" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña *</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; padding: 0.75rem; margin-top: 0.5rem;">
+          Iniciar Sesión
+        </button>
+      </form>
+
+      <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--muted);">
+        <strong>Cuentas de prueba:</strong><br>
+        Admin: <code>admin@estetica.com</code> / <code>admin123</code><br>
+        Recepción: <code>recepcion@estetica.com</code> / <code>recep123</code>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p>Sistema de Gestión Empresarial — Estética y Tienda Canina (Arquitectura MVC)</p>
+  </footer>
+</body>
+</html>

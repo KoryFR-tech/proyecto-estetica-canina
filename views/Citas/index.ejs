@@ -1,0 +1,213 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+    <h1>Agenda de Citas y Catálogo de Servicios</h1>
+    <p>Programación de servicios de estética, asignación de estilistas y seguimiento de estado.</p>
+</section>
+
+<% if (mensaje) {%>
+    <div class="alert alert-succes" role="status"><%= mensaje%></div>
+<% }%>
+
+<% if (error) { %>
+    <div class="alert alert-error" role="alert"><%= error %></div>
+<% } %>
+
+<!--Formulario principal: agendar cita-->
+<section class="card table-section" aria-label="Agendar nueva cita">
+    <h2>Agendar nueva cita</h2>
+    <form action="/citas/nueva" method="POST" class="form-stack">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_mascota"> Mascota (Propietario) *</label>
+                <select id="id_mascota" name="id_mascota" required>
+                    <option value="">--Selecciona una mascota --</option>
+                    <% mascotas.forEach(m => {%>
+                        <option value="<%= m.id_mascota%>">
+                            <%= m.nombre %> - Talla <%= m.talla %> (Dueño: <%= m.propietario %>)
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="id_estilista">Estilista Asignado *</label>
+                <select id="id_estilista" name="id_estilista" required>
+                    <option value="">-- Selecciona estilista --</option>
+                    <% estilistas.forEach(e => {%>
+                        <option value="<%= e.id_estilista %>">
+                            <%= e.nombre %> <%= e.apellidoP %> <%= e.apellidoM %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="fecha">Fecha de la Cita *</label>
+                <input type="date" id="fecha" name="fecha" required>
+            </div>
+            <div class="form-group">
+                <label for="hora">Hora *</label>
+                <input type="time" id="hora" name="hora" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Servicios a Realizar (Seleeciona uno o más) *</label>
+            <% if (servicios.length === 0) {%>
+                <p class="text-center">Aún no hay servicios en el catálogo. Registra uno abajo.</p>
+            <% } else { %>
+                <div class="checkbox-grid">
+                    <% servicios.forEach(s => {%>
+                        <label class="checkbox-card">
+                            <input type="checkbox" name="servicios" value="<%= s.id_servicio %>">
+                            <span>
+                                <strong><%= s.nombre %></strong> - $<%= Number(s.precio).toFixed(2) %>
+                                <small>(<%= s.duracion_aproximada %>)</small>
+                            </span>
+                        </label>
+                    <% }) %>
+                </div>
+            <% }%>
+        </div>
+
+        <button type="submit" class="btn" <%= (mascotas.length === 0 || estilistas.length === 0 || servicios.length === 0) ? 'disabled' : '' %>>
+            Confirmar Cita
+        </button>
+    </form>
+</section>
+
+<!-- Tabla de citas agendadas-->
+<section class="card table-section" aria-label="Listado de citas">
+    <h2>Citas Programadas (<%= citas.length %>)</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Mascota y Dueño</th>
+                    <th>Servicios Contratados</th>
+                    <th>Estilista</th>
+                    <th>Total Est.</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (citas.length === 0) {%>
+                    <tr><td colspan="7" class="text-center">No hay citas registrada en la agenda.</td></tr>
+                <% } %>
+                <% citas.forEach(c => {%>
+                    <tr>
+                        <td>
+                            <strong><%= new Date(c.fecha).toISOString().split('T')[0] %></strong>
+                            <small><%= c.hora.slice(0, 5) %> hrs</small>
+                        </td>
+                        <td>
+                            <strong><%= c.mascota %></strong> (<%= c.talla %>)<br>
+                            <small>Dueño: <%= c.cliente %></small>
+                        </td>
+                        <td><%= c.servicios || 'Sin servicios' %></td>
+                        <td><%= c.estilistas || 'Sin asignar' %></td>
+                        <td><strong>$<%= Number(c.total_estimado).toFixed(2) %></strong></td>
+                        <td>
+                            <% if (c.estado === 'Completada' || c.estado === 'Cancelada') {%>
+                                <span class="badge"><%= c.estado %> (Cerrada)</span>
+                            <% } else { %>
+                           <form action="/citas/estado/<%= c.id_cita %>" method="POST" class="inline-form">
+                                <select name="id_estado_cita" aria-label="Estado de la cita" onchange="this.form.submit()">
+                                    <% estados.forEach(est => {%>
+                                        <option value="<%= est.id_estado_cita %>" <%= est.id_estado_cita === c.id_estado_cita ? 'selected' : '' %>>
+                                            <%= est.descripcion %>
+                                        </option>
+                                    <% }) %>
+                                </select>
+                           </form>
+                           <% }%> 
+                        </td>
+                        <td>
+                           <form action="/citas/eliminar/<%= c.id_cita %>" method="POST" onsubmit="return confirm('Eliminar esta cita?');">
+                                <button type="submit" class="btn-danger">Eliminar</button>
+                           </form> 
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!--Catálogos operativos: Servicios y Estilistas-->
+<section class="grid-2" aria-label="Alta de servicios y estilistas">
+    <article class="card">
+        <h2>Registrar Servicio de Estética</h2>
+        <form action="/citas/servicios/nuevo" method="POST" class="form-stack">
+            <div class="form-group">
+                <label for="serv_nombre">Nombre del servicio *</label>
+                <input type="text" id="serv_nombre" name="nombre" minlength="5" maxlength="80" 
+                       pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{5,80}"
+                       title="Usa solo letras (míninom 5 caracteres, ej. Baño Medicado)"
+                       placeholder="Ej. Baño Medicado y Corte" required>
+            </div>
+            <div class="form-group">
+                <label for="serv_desc">Descripcion *</label>
+                <input type="text" id="serv_desc" name="descripcion" minlength="10" 
+                       maxlength="255" placeholder="Inlcuye limpieza de oído y corte de uñas" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="serv_precio">Precio ($) *</label>
+                    <input type="number" id="serv_precio" name="precio" step="0.01" min="100" max="10000" placeholder="350.00" required>
+                </div>
+                <div class="form-group">
+                    <label for="serv_duracion">Duración Aprox. *</label>
+                    <select type="text" id="serv_duracion" name="duracion_aproximada" maxlength="45" placeholder="60 min" required>
+                        <option value="">-- Selecciona --</option>
+                        <option value="15min">15 min</option>
+                        <option value="30 min">30 min</option>
+                        <option value="45 min">45 min</option>
+                        <option value="60 min">60 min (1hr)</option>
+                        <option value="90 min">90 min (1.5 hrs)</option>
+                        <option value="120 min">120 min (2 hrs)</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn">Agregar Servicio</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Registrar Estilista</h2>
+        <form action="/citas/estilistas/nuevo" method="POST" class="form-stack">
+            <div class="form-group">
+                <label for="est_nombre">Nombre(s) *</label>
+                <input type="text" id="est_nombre" name="nombre" minlength="2" maxlength="60" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2,60}" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="est_apP">Apellido Paterno *</label>
+                    <input type="text" id="est_apP" name="apellidoP" minlength="2" maxlength="60" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2,60}" required>
+                </div>
+                <div class="form-group">
+                    <label for="est_apM">Apellido Materno *</label>
+                    <input type="text" id="est_apM" name="apellidoM" minlength="2" maxlength="60" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]{2,60}" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="est_tel">Teléfono (10 dígitos) *</label>
+                    <input type="tel" id="est_tel" name="telefono" minlength="10" maxlength="10" pattern="[0-9]{10}" required>
+                </div>
+                <div class="form-group">
+                    <label for="est_correo">Correo Electrónico *</label>
+                    <input type="email" id="est_correo" name="correo_electronico" maxlength="120" required>
+                </div>
+            </div>
+            <button type="submit" class="btn">Guardar Estilista</button>
+        </form>
+    </article>
+</section>
+
+<%- include('../partials/footer') %>

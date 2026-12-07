@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= titulo %> | Estética Canina</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">🐾 Gestión Estética Canina</a>
+    <nav aria-label="Navegación principal">
+      <ul>
+        <li><a href="/">Inicio</a></li>
+        <li><a href="/clientes">Clientes y Mascotas</a></li>
+        <li><a href="/citas">Citas y Servicios</a></li>
+        <li><a href="/inventario">Inventario</a></li>
+        <li><a href="/ventas">Punto de Venta</a></li>
+      </ul>
+    </nav>
+    <% if (usuario) { %>
+      <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem;">
+        <span>
+          <strong><%= usuario.nombre %></strong>
+          <span class="badge" style="margin-left: 0.25rem;"><%= usuario.rol %></span>
+        </span>
+        <form action="/logout" method="POST" style="margin: 0;">
+          <button type="submit" class="btn-danger">Salir</button>
+        </form>
+      </div>
+    <% } %>
+  </header>
+  <main>

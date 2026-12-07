@@ -1,0 +1,241 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+  <h1>Punto de Venta y Cobros (Caja)</h1>
+  <p>Facturación de citas completadas, venta de artículos de tienda y registro de pagos.</p>
+</section>
+
+<% if (mensaje) { %>
+  <div class="alert alert-success" role="status"><%= mensaje %></div>
+<% } %>
+
+<% if (error) { %>
+  <div class="alert alert-error" role="alert"><%= error %></div>
+<% } %>
+
+<form action="/ventas/cobrar" method="POST" id="form-pos">
+  <section class="card table-section" aria-label="Datos del cliente y pago">
+    <h2>1. Datos del Cliente y Forma de Pago</h2>
+    <div class="form-row" style="margin-top: 1rem;">
+      <div class="form-group">
+        <label for="id_cliente">Cliente que Paga *</label>
+        <select id="id_cliente" name="id_cliente" required>
+          <option value="">-- Selecciona un cliente --</option>
+          <% clientes.forEach(cl => { %>
+            <option value="<%= cl.id_cliente %>">
+              <%= cl.nombre %> <%= cl.apellidoP %> <%= cl.apellidoM %> (<%= cl.telefono %>)
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="id_metodo_pago">Método de Pago *</label>
+        <select id="id_metodo_pago" name="id_metodo_pago" required>
+          <% metodosPago.forEach(mp => { %>
+            <option value="<%= mp.id_metodo_pago %>"><%= mp.nombre_metodo %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="id_estado_pago">Estado del Pago *</label>
+        <select id="id_estado_pago" name="id_estado_pago" required>
+          <% estadosPago.filter(ep => ep.descripcion !== 'Cancelado').forEach(ep => { %>
+            <option value="<%= ep.id_estado_pago %>"><%= ep.descripcion %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid-2" aria-label="Selección de citas y productos">
+    <article class="card">
+      <h2>2. Citas Completadas por Cobrar (<%= citasPendientes.length %>)</h2>
+      <% if (citasPendientes.length === 0) { %>
+        <p class="text-center" style="margin-top: 1rem;">
+          No hay citas en estado <strong>Completada</strong> pendientes de pago.
+        </p>
+      <% } else { %>
+        <div class="form-stack">
+          <% citasPendientes.forEach(cita => { %>
+            <label class="checkbox-card" style="justify-content: space-between;">
+              <span>
+                <input type="checkbox"
+                       class="chk-cita"
+                       name="citas"
+                       value="<%= cita.id_cita %>"
+                       data-precio="<%= Number(cita.total_cita) %>"
+                       data-cliente="<%= cita.id_cliente %>">
+                <strong><%= cita.mascota %></strong> (<%= cita.cliente %>)<br>
+                <small><%= cita.servicios %></small>
+              </span>
+              <strong>$<%= Number(cita.total_cita).toFixed(2) %></strong>
+            </label>
+          <% }) %>
+        </div>
+      <% } %>
+    </article>
+
+    <article class="card">
+      <h2>3. Artículos de Tienda (<%= productos.length %>)</h2>
+      <% if (productos.length === 0) { %>
+        <p class="text-center" style="margin-top: 1rem;">
+          No hay productos con existencias disponibles en inventario.
+        </p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Disp.</th>
+                <th>Cant.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% productos.forEach(prod => { %>
+                <tr>
+                  <td>
+                    <strong><%= prod.nombre %></strong><br>
+                    <small><%= prod.categoria %></small>
+                  </td>
+                  <td>$<%= Number(prod.precio).toFixed(2) %></td>
+                  <td><%= prod.existencias %></td>
+                  <td>
+                    <input type="hidden" name="producto_ids" value="<%= prod.id_producto %>">
+                    <input type="number"
+                           class="input-cant-prod"
+                           name="cantidades"
+                           min="0"
+                           max="<%= prod.existencias %>"
+                           value="0"
+                           data-precio="<%= Number(prod.precio) %>"
+                           aria-label="Cantidad de <%= prod.nombre %>"
+                           style="width: 70px; padding: 0.35rem; border: 1px solid var(--border); border-radius: 5px;">
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </article>
+  </section>
+
+  <section class="card table-section" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <span style="font-size: 0.9rem; color: var(--muted); text-transform: uppercase; font-weight: 600;">Total a Cobrar en Ticket</span>
+      <div id="total-pos" style="font-size: 2rem; font-weight: 700; color: var(--primary);">$0.00</div>
+    </div>
+    <button type="submit" class="btn" style="padding: 0.85rem 1.75rem; font-size: 1.05rem;">
+      Registrar Venta y Procesar Pago
+    </button>
+  </section>
+</form>
+
+<section class="card table-section" aria-label="Historial de ventas">
+  <h2>Historial de Tickets Cobrados (<%= historial.length %>)</h2>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket #</th>
+          <th>Fecha / Hora</th>
+          <th>Cliente</th>
+          <th>Conceptos</th>
+          <th>Método</th>
+          <th>Estado</th>
+          <th>Total</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (historial.length === 0) { %>
+          <tr><td colspan="8" class="text-center">Aún no se han registrado ventas en caja.</td></tr>
+        <% } %>
+          <% historial.forEach(v => { 
+            let badgeClass = 'badge-pagado';
+            if (v.estado_pago === 'Pendiente') badgeClass = 'badge-pendiente';
+            if (v.estado_pago === 'Cancelado') badgeClass = 'badge-cancelado';
+          %>
+            <tr>
+              <td><strong>#<%= v.id_venta %></strong></td>
+              <td><%= new Date(v.fecha).toLocaleDateString('es-MX') %> — <%= v.hora %></td>
+              <td><%= v.cliente %></td>
+              <td><%= v.cant_citas %> cita(s), <%= v.cant_productos %> prod(s)</td>
+              <td><%= v.metodo_pago || 'N/A' %></td>
+              <td><span class="badge <%= badgeClass %>"><%= v.estado_pago || 'Pagado' %></span></td>
+              <td><strong>$<%= Number(v.total_pagado).toFixed(2) %></strong></td>
+              <td style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                <% if (v.estado_pago === 'Pendiente') { %>
+                  <form action="/ventas/estado/<%= v.id_venta %>" method="POST" style="margin: 0;">
+                    <input type="hidden" name="accion" value="Pagado">
+                    <button type="submit" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; background-color: #16a34a;">
+                      Cobrar
+                    </button>
+                  </form>
+                <% } %>
+              <% if (v.estado_pago !== 'Cancelado') { %>
+                <form action="/ventas/estado/<%= v.id_venta %>" method="POST" style="margin: 0;"
+                      onsubmit="return confirm('¿Cancelar ticket #<%= v.id_venta %> y regresar los productos al inventario?');">
+                  <input type="hidden" name="accion" value="Cancelado">
+                  <button type="submit" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; background-color: #dc2626;">
+                    Cancelar
+                  </button>
+                </form>
+              <% } else { %>
+                <small style="color: var(--muted);">Sin acciones</small>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const selectCliente = document.getElementById('id_cliente');
+    const checksCitas = document.querySelectorAll('.chk-cita');
+    const inputsProd = document.querySelectorAll('.input-cant-prod');
+    const totalDisplay = document.getElementById('total-pos');
+
+    function recalcularTotal() {
+      let total = 0;
+
+      checksCitas.forEach(chk => {
+        if (chk.checked) {
+          total += parseFloat(chk.dataset.precio || 0);
+        }
+      });
+
+      inputsProd.forEach(inp => {
+        const cant = parseInt(inp.value, 10) || 0;
+        const precio = parseFloat(inp.dataset.precio || 0);
+        if (cant > 0) {
+          total += cant * precio;
+        }
+      });
+
+      totalDisplay.textContent = '$' + total.toFixed(2);
+    }
+
+    checksCitas.forEach(chk => {
+      chk.addEventListener('change', () => {
+        if (chk.checked && !selectCliente.value && chk.dataset.cliente) {
+          selectCliente.value = chk.dataset.cliente;
+        }
+        recalcularTotal();
+      });
+    });
+
+    inputsProd.forEach(inp => {
+      inp.addEventListener('input', recalcularTotal);
+    });
+  });
+</script>
+
+<%- include('../partials/footer') %>

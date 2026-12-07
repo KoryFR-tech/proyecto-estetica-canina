@@ -1,0 +1,33 @@
+<%- include('partials/header') %>
+<section class="page-header">
+    <h1>Panel de Control Administrativo</h1>
+    <p>Resumen general del sistema coenctado a la base de datos MySQL.</p>
+</section>
+
+<section class="grid-cards" aria-label="Métricas principales">
+    <article class="card">
+        <h2>Clientes Registrados</h2>
+        <p class="metric"><%= stats.clientes %></p>
+        <a href="/clientes" class="btn">Administrar clientes</a>
+    </article>
+
+    <article class="card">
+        <h2>Mascotas en Expedientes</h2>
+        <p class="metric"><%= stats.mascotas %></p>
+        <a href="/clientes" class="btn">Ver mascotas</a>
+    </article>
+
+    <article class="card">
+        <h2>Citas Agendadas</h2>
+        <p class="metric"><%= stats.citas %></p>
+        <a href="/citas" class="btn">Ir a agenda</a>
+    </article>
+
+    <article class="card">
+        <h2>Productos en Catálogo</h2>
+        <p class="metric"><%= stats.productos %></p>
+        <a href="/inventario" class="btn">Ver inventario</a>
+    </article>
+</section>
+
+<%- include('partials/footer') %>
